@@ -2,7 +2,11 @@ package pe.edu.textil.cloth_shop_api.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import pe.edu.textil.cloth_shop_api.auth.entity.Role;
+import pe.edu.textil.cloth_shop_api.auth.entity.User;
+import pe.edu.textil.cloth_shop_api.auth.repository.UserRepository;
 import pe.edu.textil.cloth_shop_api.catalog.entity.Product;
 import pe.edu.textil.cloth_shop_api.catalog.entity.ProductVariant;
 import pe.edu.textil.cloth_shop_api.catalog.repository.ProductRepository;
@@ -15,10 +19,23 @@ import java.util.List;
 public class DataInitializer implements CommandLineRunner {
 
     private final ProductRepository productRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @SuppressWarnings("null")
     @Override
     public void run(String... args) {
+        if (!userRepository.existsByEmail("admin@tienda.pe")) {
+            User admin = User.builder()
+                    .fullName("Administrador Tienda")
+                    .email("admin@tienda.pe")
+                    .password(passwordEncoder.encode("Admin123!"))
+                    .phone("999999999")
+                    .role(Role.ROLE_ADMIN)
+                    .build();
+            userRepository.save(admin);
+        }
+
         if (productRepository.count() > 0) return;
 
         Product p1 = Product.builder()

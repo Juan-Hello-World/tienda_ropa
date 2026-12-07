@@ -1,37 +1,30 @@
 package pe.edu.textil.cloth_shop_api.catalog.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
+import pe.edu.textil.cloth_shop_api.catalog.dto.CreateProductRequest;
 import pe.edu.textil.cloth_shop_api.catalog.dto.ProductResponse;
-import pe.edu.textil.cloth_shop_api.catalog.repository.ProductRepository;
-
+import pe.edu.textil.cloth_shop_api.catalog.service.CatalogService;
 
 import java.util.List;
 
-
-@RestController 
-@RequestMapping ("/api/v1/products")
-@RequiredArgsConstructor 
+@RestController
+@RequestMapping("/api/v1/products")
+@RequiredArgsConstructor
 public class CatalogController {
 
-    private final ProductRepository productRepository;
+    private final CatalogService catalogService;
 
     @GetMapping
     public ResponseEntity<List<ProductResponse>> getCatalog() {
-        var products = productRepository.findByActiveTrue().stream()
-        .map(p-> new ProductResponse(
-            p.getId(),
-            p.getTitle(),
-            p.getDescription(),
-            p.getPrice(),
-            p.getImageUrl(),
-            p.getVariants().stream() .map(v -> new ProductResponse.VariantDto(v.getId(), v.getSize(), v.getStock())) .toList() )) .toList();
-        return ResponseEntity.ok(products);
+        return ResponseEntity.ok(catalogService.getActiveCatalog());
     }
-    
+
+    @PostMapping
+    public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(catalogService.createProduct(request));
+    }
 }
-
-
