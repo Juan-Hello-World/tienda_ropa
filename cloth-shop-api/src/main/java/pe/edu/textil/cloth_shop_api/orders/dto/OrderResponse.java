@@ -5,6 +5,7 @@ import pe.edu.textil.cloth_shop_api.orders.entity.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public record OrderResponse(
@@ -12,7 +13,18 @@ public record OrderResponse(
     OrderStatus status,
     PaymentMethod paymentMethod,
     String customerName,
+    String phone,
     String shippingAddress,
+    String district,
+    String yapeApprovalCode,
     BigDecimal total,
-    Instant createdAt
-) {}
+    Instant createdAt,
+    List<OrderItemDto> items
+) {
+    public record OrderItemDto(
+        String productTitle,
+        String size,
+        BigDecimal unitPrice,
+        Integer quantity
+    ) {}
+}

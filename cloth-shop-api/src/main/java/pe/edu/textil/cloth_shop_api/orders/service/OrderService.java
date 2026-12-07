@@ -11,6 +11,8 @@ import pe.edu.textil.cloth_shop_api.orders.entity.*;
 import pe.edu.textil.cloth_shop_api.orders.repository.OrderRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -77,15 +79,72 @@ public class OrderService {
         order.setTotal(subtotal.add(deliveryFee));
 
         Order saved = orderRepository.save(order);
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrders(OrderStatus status) {
+        List<Order> orders = (status != null)
+                ? orderRepository.findByStatusWithItemsOrderByCreatedAtDesc(status)
+                : orderRepository.findAllWithItemsOrderByCreatedAtDesc();
+
+        return orders.stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
+    public OrderResponse approveOrder(UUID orderId) {
+        Order order = orderRepository.findByIdWithItems(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
+
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException("Solo se pueden aprobar pedidos en estado PENDING_PAYMENT");
+        }
+
+        order.setStatus(OrderStatus.PAID);
+        return toResponse(orderRepository.save(order));
+    }
+
+    @Transactional
+    public OrderResponse cancelOrder(UUID orderId) {
+        Order order = orderRepository.findByIdWithItems(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
+
+        if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.DELIVERED) {
+            throw new IllegalStateException("No se puede cancelar un pedido en estado " + order.getStatus());
+        }
+
+        for (OrderItem item : order.getItems()) {
+            ProductVariant variant = variantRepository.findByIdWithLock(item.getVariant().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Variante no encontrada"));
+            variant.setStock(variant.getStock() + item.getQuantity());
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        return toResponse(orderRepository.save(order));
+    }
+
+    private OrderResponse toResponse(Order order) {
+        List<OrderResponse.OrderItemDto> itemsDto = order.getItems().stream()
+                .map(i -> new OrderResponse.OrderItemDto(
+                        i.getProductTitle(),
+                        i.getSize(),
+                        i.getUnitPrice(),
+                        i.getQuantity()
+                ))
+                .toList();
 
         return new OrderResponse(
-                saved.getId(),
-                saved.getStatus(),
-                saved.getPaymentMethod(),
-                saved.getCustomerName(),
-                saved.getShippingAddress(),
-                saved.getTotal(),
-                saved.getCreatedAt()
+                order.getId(),
+                order.getStatus(),
+                order.getPaymentMethod(),
+                order.getCustomerName(),
+                order.getPhone(),
+                order.getShippingAddress(),
+                order.getDistrict(),
+                order.getYapeApprovalCode(),
+                order.getTotal(),
+                order.getCreatedAt(),
+                itemsDto
         );
     }
 }
