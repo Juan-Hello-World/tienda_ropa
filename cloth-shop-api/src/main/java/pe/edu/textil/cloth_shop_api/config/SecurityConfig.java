@@ -1,5 +1,7 @@
-package pe.edu.textil.cloth_shop_api.config;
-
-public class SecurityConfig {
-    
-}
+.requestMatchers(
+        "/api/v1/auth/**",
+        "/api/v1/products/**",
+        "/api/v1/orders/**",
+        "/v3/api-docs/**",
+        "/swagger-ui/**"
+).permitAll()
