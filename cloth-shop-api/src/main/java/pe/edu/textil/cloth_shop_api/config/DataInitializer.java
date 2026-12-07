@@ -16,6 +16,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private final ProductRepository productRepository;
 
+    @SuppressWarnings("null")
     @Override
     public void run(String... args) {
         if (productRepository.count() > 0) return;

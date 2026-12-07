@@ -22,7 +22,7 @@ public class OrderService {
     @Transactional
     public OrderResponse processOrder(CreateOrderRequest request) {
         BigDecimal subtotal = BigDecimal.ZERO;
-        BigDecimal deliveryFee = new BigDecimal("10.00"); // Tarifa de envío a domicilio
+        BigDecimal deliveryFee = new BigDecimal("10.00");
 
         Order order = Order.builder()
                 .customerName(request.customerName())
@@ -34,14 +34,13 @@ public class OrderService {
                 .deliveryFee(deliveryFee)
                 .build();
 
-        if (request.paymentMethod() == PaymentMethod.YAPE) {
+        if (request.paymentMethod() == PaymentMethod.YAPE || request.paymentMethod() == PaymentMethod.PLIN) {
             if (request.yapeApprovalCode() == null || request.yapeApprovalCode().isBlank()) {
-                throw new IllegalArgumentException("El código de aprobación de Yape es obligatorio.");
+                throw new IllegalArgumentException("El código de aprobación de Yape/Plin es obligatorio.");
             }
             order.setYapeApprovalCode(request.yapeApprovalCode());
             order.setStatus(OrderStatus.PENDING_PAYMENT);
         } else {
-            // Tarjeta (como en la pasarela de la captura)
             String last4 = (request.cardNumber() != null && request.cardNumber().length() >= 4)
                     ? request.cardNumber().substring(request.cardNumber().length() - 4)
                     : "0000";
@@ -49,7 +48,6 @@ public class OrderService {
             order.setStatus(OrderStatus.PAID);
         }
 
-        // Iterar ítems y descontar stock bloqueado
         for (var itemReq : request.items()) {
             ProductVariant variant = variantRepository.findByIdWithLock(itemReq.variantId())
                     .orElseThrow(() -> new IllegalArgumentException("Prenda no encontrada"));
@@ -58,7 +56,6 @@ public class OrderService {
                 throw new IllegalStateException("Stock insuficiente para: " + variant.getProduct().getTitle() + " Talla: " + variant.getSize());
             }
 
-            // Descuento de inventario
             variant.setStock(variant.getStock() - itemReq.quantity());
 
             BigDecimal itemTotal = variant.getProduct().getPrice().multiply(BigDecimal.valueOf(itemReq.quantity()));

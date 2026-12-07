@@ -10,25 +10,22 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.Instant;
 import java.util.UUID;
 
-@Getter 
-@Setter 
-@MappedSuperclass 
-@EntityListeners (AuditingEntityListener.class)
-
-
+@Getter
+@Setter
+@MappedSuperclass
+@EntityListeners(AuditingEntityListener.class)
 public abstract class BaseEntity {
-    
-    @Id 
-    @GeneratedValue (strategy = GenerationType.UUID)
-    @Column (updatable = false, nullable = false)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
     private UUID id;
 
     @CreatedDate
-    @Column (name= "created_at",updatable = false, nullable = false)
+    @Column(name = "created_at", updatable = false, nullable = false)
     private Instant createdAt;
 
     @LastModifiedDate
-    @Column (name= "updated_at",updatable = false, nullable = false)
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
-
 }
