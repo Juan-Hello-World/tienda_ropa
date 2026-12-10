@@ -4,11 +4,15 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.textil.cloth_shop_api.auth.dto.AuthResponse;
 import pe.edu.textil.cloth_shop_api.auth.dto.LoginRequest;
 import pe.edu.textil.cloth_shop_api.auth.dto.RegisterRequest;
 import pe.edu.textil.cloth_shop_api.auth.service.AuthService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -26,4 +30,11 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @PostMapping("/admin/register")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<AuthResponse> registerAdmin(@Valid @RequestBody RegisterRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerAdmin(request));
+    }
+    
 }
