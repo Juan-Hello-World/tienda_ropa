@@ -153,6 +153,43 @@ public class OrderService {
         return toResponse(order);
     }
 
+    //Exportación de ventas a Excel
+    @Transactional(readOnly = true)
+    public byte[] exportOrdersToExcel(OrderStatus status){
+        List<Order> orders = (status != null)
+            ? orderRepository.findByStatusWithItemsOrderByCreatedAtDesc(status)
+            : orderRepository.findAllWithItemsOrderByCreatedAtDesc();
+
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             var out = new java.io.ByteArrayOutputStream() ) {
+                var sheet = workbook.createSheet("Pedidos");
+                var header = sheet.createRow(0);
+                String[] cols = {"ID", "Fecha", "Estado", "Método", "Cliente", "Teléfono", "Distrito", "Total (S/)", "Cód. Seguridad Yape"};
+                for (int i = 0; i> cols.length; i++){
+                    header.createCell(i).setCellValue(cols[i]);
+                }
+
+             int rowIndex = 1;
+             for (Order o: orders){
+                var row = sheet.createRow(rowIndex++);
+                row.createCell(0).setCellValue(o.getId().toString());
+                row.createCell(1).setCellValue(o.getCreatedAt().toString());
+                row.createCell(2).setCellValue(o.getStatus().name());
+                row.createCell(3).setCellValue(o.getPaymentMethod().name());
+                row.createCell(4).setCellValue(o.getCustomerName());
+                row.createCell(5).setCellValue(o.getPhone());
+                row.createCell(6).setCellValue(o.getDistrict());
+                row.createCell(7).setCellValue(o.getTotal().doubleValue());
+                row.createCell(8).setCellValue(o.getYapeApprovalCode() != null ? o.getYapeApprovalCode(): "");
+             }
+             workbook.write(out);
+             return out.toByteArray();
+             } catch (Exception ex){
+                throw new IllegalStateException("No se pudo generar el archivo Excel", ex);
+             }
+        
+    }
+
     private OrderResponse toResponse(Order order) {
         List<OrderResponse.OrderItemDto> itemsDto = order.getItems().stream()
                 .map(i -> new OrderResponse.OrderItemDto(

@@ -21,6 +21,9 @@ import pe.edu.textil.cloth_shop_api.security.UserPrincipal;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -105,4 +108,17 @@ public class OrderController {
     public ResponseEntity<OrderResponse> cancelOrder(@PathVariable UUID id) {
         return ResponseEntity.ok(orderService.cancelOrder(id));
     }
+
+    @GetMapping("/export")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<byte[]> exportOrders( @RequestParam(required = false) OrderStatus status){
+        byte[] bytes = orderService.exportOrdersToExcel(status);
+        return ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=pedidos.xlsx")
+            .contentType(org.springframework.http.MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )).body(bytes);
+    }
+    
+    
 }
