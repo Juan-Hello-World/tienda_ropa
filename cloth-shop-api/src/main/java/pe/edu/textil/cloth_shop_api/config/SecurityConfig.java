@@ -19,6 +19,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import pe.edu.textil.cloth_shop_api.security.JwtAuthenticationFilter;
 import pe.edu.textil.cloth_shop_api.security.RateLimitFilter;
+import pe.edu.textil.cloth_shop_api.security.TraceIdFilter;
 
 @Configuration
 @EnableMethodSecurity
@@ -28,6 +29,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final RateLimitFilter rateLimitFilter;
     private final UserDetailsService userDetailsService;
+    private final TraceIdFilter traceIdFilter;
 
     @SuppressWarnings("null")
     @Bean
@@ -48,7 +50,8 @@ public class SecurityConfig {
                 )
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class);
+                .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class)
+                .addFilterBefore(traceIdFilter, RateLimitFilter.class);
 
         return http.build();
     }

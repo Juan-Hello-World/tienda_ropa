@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.textil.cloth_shop_api.auth.repository.UserRepository;
 import pe.edu.textil.cloth_shop_api.catalog.entity.ProductVariant;
 import pe.edu.textil.cloth_shop_api.catalog.repository.ProductVariantRepository;
+import pe.edu.textil.cloth_shop_api.notifications.event.OrderCreatedEvent;
+import pe.edu.textil.cloth_shop_api.notifications.event.OrderStatusChangedEvent;
 import pe.edu.textil.cloth_shop_api.orders.dto.CreateOrderRequest;
 import pe.edu.textil.cloth_shop_api.orders.dto.OrderResponse;
 import pe.edu.textil.cloth_shop_api.orders.entity.*;
@@ -14,6 +16,7 @@ import pe.edu.textil.cloth_shop_api.auth.entity.User;
 import pe.edu.textil.cloth_shop_api.auth.repository.UserRepository;
 import pe.edu.textil.cloth_shop_api.orders.repository.OrderRepository;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;        
 import java.math.BigDecimal;
 
@@ -27,6 +30,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductVariantRepository variantRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public OrderResponse processOrder(CreateOrderRequest request, UUID userId) {
@@ -47,18 +51,22 @@ public class OrderService {
                 .deliveryFee(deliveryFee)
                 .build();
 
-        if (request.paymentMethod() == PaymentMethod.YAPE || request.paymentMethod() == PaymentMethod.PLIN) {
-            if (request.yapeApprovalCode() == null || !request.yapeApprovalCode().trim().matches("^\\d{3}$")) {
-                throw new IllegalArgumentException("El código de seguridad de Yape/Plin debe tener exactamente 3 dígitos");
+        
+        if (request.paymentMethod() == PaymentMethod.YAPE){
+            String code = request.yapeApprovalCode() != null ? request.yapeApprovalCode().trim() : "";
+            if (!code.matches("^\\d{3}$")){
+                throw new IllegalArgumentException("El código de seguridad de Yape debe tener exactamente 3 dígitos.");
             }
-            order.setYapeApprovalCode(request.yapeApprovalCode().trim());
+            order.setYapeApprovalCode(code);
+            order.setStatus(OrderStatus.PENDING_PAYMENT);
+        } else if (request.paymentMethod() == PaymentMethod.PLIN){
             order.setStatus(OrderStatus.PENDING_PAYMENT);
         } else {
             String last4 = (request.cardNumber() != null && request.cardNumber().length() >= 4)
-                    ? request.cardNumber().substring(request.cardNumber().length() - 4)
-                    : "0000";
-            order.setCardLastFour(last4);
-            order.setStatus(OrderStatus.PAID);
+                ? request.cardNumber().substring(request.cardNumber().length() -4)
+                : "0000";
+                order.setCardLastFour(last4);
+                order.setStatus(OrderStatus.PAID);
         }
 
         for (var itemReq : request.items()) {
@@ -90,6 +98,13 @@ public class OrderService {
         order.setTotal(subtotal.add(deliveryFee));
 
         Order saved = orderRepository.save(order);
+
+        String customerEmail = saved.getUser() != null ? saved.getUser().getEmail() : null;
+        eventPublisher.publishEvent( new OrderCreatedEvent(
+            saved.getId(), saved.getCustomerName(), customerEmail,
+            saved.getTotal(), saved.getPaymentMethod(), saved.getYapeApprovalCode()
+        ));
+        
         return toResponse(saved);
     }
 
@@ -110,9 +125,19 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw new IllegalStateException("Solo se pueden aprobar pedidos en estado PENDING_PAYMENT");
         }
-
         order.setStatus(OrderStatus.PAID);
-        return toResponse(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+
+        String customerEmail = (saved.getUser() != null) ? saved.getUser().getEmail() : null;
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+            saved.getId(),
+            saved.getCustomerName(),
+            customerEmail,
+            saved.getStatus(),
+            saved.getTotal()
+        ));
+
+        return toResponse(saved);
     }
 
     @Transactional
@@ -131,7 +156,18 @@ public class OrderService {
         }
 
         order.setStatus(OrderStatus.CANCELLED);
-        return toResponse(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+
+        String customerEmail = (saved.getUser() != null) ? saved.getUser().getEmail() : null;
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+            saved.getId(),
+            saved.getCustomerName(),
+            customerEmail,
+            saved.getStatus(),
+            saved.getTotal()
+        ));
+
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
