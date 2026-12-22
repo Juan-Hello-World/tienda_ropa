@@ -5,11 +5,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.textil.cloth_shop_api.catalog.dto.CreateProductRequest;
 import pe.edu.textil.cloth_shop_api.catalog.dto.ProductResponse;
+import pe.edu.textil.cloth_shop_api.catalog.dto.UpdateProductRequest;
 import pe.edu.textil.cloth_shop_api.catalog.entity.Product;
 import pe.edu.textil.cloth_shop_api.catalog.entity.ProductVariant;
 import pe.edu.textil.cloth_shop_api.catalog.repository.ProductRepository;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +48,30 @@ public class CatalogService {
         Product saved = productRepository.save(product);
 
         return toResponse(saved);
+    }
+
+    @Transactional
+    public ProductResponse updateProduct(UUID productId, UpdateProductRequest request ){
+        Product product = productRepository.findById(productId)
+                        .orElseThrow(()-> new IllegalArgumentException("Producto No encontrado"));
+        
+        if (request.price() != null){
+                product.setPrice(request.price());
+        }
+        if (request.active() != null){
+                product.setActive(request.active());
+        }
+        if (request.variants() != null){
+                for (var vReq : request.variants()){
+                        ProductVariant variant = product.getVariants().stream()
+                                        .filter(v -> v.getId().equals(vReq.variantId()))
+                                        .findFirst()
+                                        .orElseThrow(() -> new IllegalArgumentException("Variante no pertenece al producto"));
+                        variant.setStock(vReq.stock());
+                }
+        }
+
+        return toResponse(productRepository.save(product));
     }
 
     private ProductResponse toResponse(Product p) {
