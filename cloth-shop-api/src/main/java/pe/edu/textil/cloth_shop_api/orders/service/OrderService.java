@@ -3,14 +3,20 @@ package pe.edu.textil.cloth_shop_api.orders.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import pe.edu.textil.cloth_shop_api.auth.repository.UserRepository;
 import pe.edu.textil.cloth_shop_api.catalog.entity.ProductVariant;
 import pe.edu.textil.cloth_shop_api.catalog.repository.ProductVariantRepository;
 import pe.edu.textil.cloth_shop_api.orders.dto.CreateOrderRequest;
 import pe.edu.textil.cloth_shop_api.orders.dto.OrderResponse;
 import pe.edu.textil.cloth_shop_api.orders.entity.*;
+import pe.edu.textil.cloth_shop_api.auth.entity.User;
+import pe.edu.textil.cloth_shop_api.auth.repository.UserRepository;
 import pe.edu.textil.cloth_shop_api.orders.repository.OrderRepository;
 
+import org.springframework.security.access.AccessDeniedException;        
 import java.math.BigDecimal;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -20,13 +26,18 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductVariantRepository variantRepository;
+    private final UserRepository userRepository;
 
     @Transactional
-    public OrderResponse processOrder(CreateOrderRequest request) {
+    public OrderResponse processOrder(CreateOrderRequest request, UUID userId) {
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal deliveryFee = new BigDecimal("10.00");
 
+        User user = (userId!=null) 
+            ? userRepository.findById(userId).orElse(null):null;
+
         Order order = Order.builder()
+                .user(user)
                 .customerName(request.customerName())
                 .phone(request.phone())
                 .shippingAddress(request.shippingAddress())
@@ -37,10 +48,10 @@ public class OrderService {
                 .build();
 
         if (request.paymentMethod() == PaymentMethod.YAPE || request.paymentMethod() == PaymentMethod.PLIN) {
-            if (request.yapeApprovalCode() == null || request.yapeApprovalCode().isBlank()) {
-                throw new IllegalArgumentException("El código de aprobación de Yape/Plin es obligatorio.");
+            if (request.yapeApprovalCode() == null || !request.yapeApprovalCode().trim().matches("^\\d{3}$")) {
+                throw new IllegalArgumentException("El código de seguridad de Yape/Plin debe tener exactamente 3 dígitos");
             }
-            order.setYapeApprovalCode(request.yapeApprovalCode());
+            order.setYapeApprovalCode(request.yapeApprovalCode().trim());
             order.setStatus(OrderStatus.PENDING_PAYMENT);
         } else {
             String last4 = (request.cardNumber() != null && request.cardNumber().length() >= 4)
@@ -123,6 +134,25 @@ public class OrderService {
         return toResponse(orderRepository.save(order));
     }
 
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getMyOrders(UUID userId){
+        return orderRepository.findByUserIdWithItemsOrderByCreatedAtDesc(userId).stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderById(UUID orderId, UUID requesterId, boolean isAdmin){
+        Order order = orderRepository.findByIdWithItems(orderId)
+                    .orElseThrow(()-> new IllegalArgumentException("Pedido no encontrado"));
+        
+        boolean isOwner = order.getUser() != null && order.getUser().getId().equals(requesterId);
+        if(!isAdmin && !isOwner){
+            throw new AccessDeniedException("No tienes permiso para ver este pedido");
+        }
+        return toResponse(order);
+    }
+
     private OrderResponse toResponse(Order order) {
         List<OrderResponse.OrderItemDto> itemsDto = order.getItems().stream()
                 .map(i -> new OrderResponse.OrderItemDto(
@@ -147,4 +177,6 @@ public class OrderService {
                 itemsDto
         );
     }
+
+
 }

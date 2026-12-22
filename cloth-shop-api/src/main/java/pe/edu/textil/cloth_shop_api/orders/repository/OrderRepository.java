@@ -18,6 +18,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.items WHERE o.status = :status ORDER BY o.createdAt DESC")
     List<Order> findByStatusWithItemsOrderByCreatedAtDesc(@Param("status") OrderStatus status);
 
+    @Query("SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.items WHERE o.user.id = :userId ORDER BY o.createdAt DESC")
+    List<Order> findByUserIdWithItemsOrderByCreatedAtDesc(@Param("userId") UUID userId);
+
     @Query("SELECT o FROM Order o LEFT JOIN FETCH o.items WHERE o.id = :id")
     Optional<Order> findByIdWithItems(@Param("id") UUID id);
 }

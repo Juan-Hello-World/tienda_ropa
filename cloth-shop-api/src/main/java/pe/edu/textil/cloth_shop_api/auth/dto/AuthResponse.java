@@ -9,9 +9,10 @@ public record AuthResponse(
     UUID userId,
     String email,
     String fullName,
+    String phone,
     Role role
 ) {
-    public static AuthResponse of(String token, UUID userId, String email, String fullName, Role role) {
-        return new AuthResponse(token, "Bearer", userId, email, fullName, role);
+    public static AuthResponse of(String token, UUID userId, String email, String fullName, String phone, Role role) {
+        return new AuthResponse(token, "Bearer", userId, email, fullName, phone,role);
     }
 }

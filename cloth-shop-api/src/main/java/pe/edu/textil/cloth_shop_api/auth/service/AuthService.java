@@ -2,7 +2,6 @@ package pe.edu.textil.cloth_shop_api.auth.service;
 
 import lombok.RequiredArgsConstructor;
 
-import org.apache.xmlbeans.impl.xb.xsdschema.Attribute.Use;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,7 +47,7 @@ public class AuthService {
         UserPrincipal principal = new UserPrincipal(user);
         String token = jwtService.generateToken(principal, Map.of("role", user.getRole().name()));
 
-        return AuthResponse.of(token, user.getId(), user.getEmail(), user.getFullName(), user.getRole());
+        return AuthResponse.of(token, user.getId(), user.getEmail(), user.getFullName(),user.getPhone() ,user.getRole());
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -62,7 +61,7 @@ public class AuthService {
         UserPrincipal principal = new UserPrincipal(user);
         String token = jwtService.generateToken(principal, Map.of("role", user.getRole().name()));
 
-        return AuthResponse.of(token, user.getId(), user.getEmail(), user.getFullName(), user.getRole());
+        return AuthResponse.of(token, user.getId(), user.getEmail(), user.getFullName(),user.getPhone() ,user.getRole());
     }
 
     @Transactional
@@ -81,6 +80,6 @@ public class AuthService {
 
         userRepository.save(admin);
 
-        return AuthResponse.of(null, admin.getId(), admin.getEmail(), admin.getFullName(), admin.getRole());
+        return AuthResponse.of(null, admin.getId(), admin.getEmail(), admin.getFullName(),admin.getPhone() ,admin.getRole());
     }
 }
