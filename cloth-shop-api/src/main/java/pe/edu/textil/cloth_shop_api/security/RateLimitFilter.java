@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -63,7 +65,24 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return counter.count.incrementAndGet() <= maxRequests;
     }
 
+    @Value("${app.rate-limit.trust-proxy:false}")
+    private boolean trustProxy;
+
+    @Scheduled(fixedRate = 60_000L)
+    public void purgeExpiredCounters(){
+        long now = Instant.now().toEpochMilli();
+        counters.entrySet().removeIf(entry -> now - entry.getValue().windowStart >= WINDOW_MS);
+    }
+
     private String extractClientIp(HttpServletRequest request) {
+        
+        if (trustProxy){
+            String cfIp = request.getHeader("CF-Connecting-IP");
+            if (cfIp != null && !cfIp.isBlank()){
+                return cfIp.trim();
+            }
+        }
+
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
             return forwarded.split(",")[0].trim();

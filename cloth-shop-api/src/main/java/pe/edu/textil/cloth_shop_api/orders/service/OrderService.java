@@ -12,6 +12,8 @@ import pe.edu.textil.cloth_shop_api.notifications.event.OrderStatusChangedEvent;
 import pe.edu.textil.cloth_shop_api.orders.dto.CreateOrderRequest;
 import pe.edu.textil.cloth_shop_api.orders.dto.OrderResponse;
 import pe.edu.textil.cloth_shop_api.orders.entity.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import pe.edu.textil.cloth_shop_api.auth.entity.User;
 import pe.edu.textil.cloth_shop_api.orders.repository.OrderRepository;
 
@@ -109,12 +111,12 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> getOrders(OrderStatus status) {
-        List<Order> orders = (status != null)
-                ? orderRepository.findByStatusWithItemsOrderByCreatedAtDesc(status)
-                : orderRepository.findAllWithItemsOrderByCreatedAtDesc();
+    public Page<OrderResponse> getOrders(OrderStatus status, Pageable pageable) {
+        Page<Order> orders = (status != null)
+                ? orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable)
+                : orderRepository.findAllByOrderByCreatedAtDesc(pageable);
 
-        return orders.stream().map(this::toResponse).toList();
+        return orders.map(this::toResponse);
     }
 
     @Transactional
@@ -200,8 +202,9 @@ public class OrderService {
             ? orderRepository.findByStatusWithItemsOrderByCreatedAtDesc(status)
             : orderRepository.findAllWithItemsOrderByCreatedAtDesc();
 
-        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
-             var out = new java.io.ByteArrayOutputStream() ) {
+        try (var workbook = new org.apache.poi.xssf.streaming.SXSSFWorkbook(100);
+             var out = new java.io.ByteArrayOutputStream()) {
+
                 var sheet = workbook.createSheet("Pedidos");
                 var header = sheet.createRow(0);
                 String[] cols = {"ID", "Fecha", "Estado", "Método", "Cliente", "Teléfono", "Distrito", "Total (S/)", "Cód. Seguridad Yape"};
@@ -222,7 +225,9 @@ public class OrderService {
                 row.createCell(7).setCellValue(o.getTotal().doubleValue());
                 row.createCell(8).setCellValue(o.getYapeApprovalCode() != null ? o.getYapeApprovalCode(): "");
              }
+
              workbook.write(out);
+             workbook.dispose();
              return out.toByteArray();
              } catch (Exception ex){
                 throw new IllegalStateException("No se pudo generar el archivo Excel", ex);

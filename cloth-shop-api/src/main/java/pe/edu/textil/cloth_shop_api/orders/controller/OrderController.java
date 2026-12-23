@@ -7,6 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page; 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 import pe.edu.textil.cloth_shop_api.common.exception.IdempotencyInFlightException;
 import pe.edu.textil.cloth_shop_api.common.exception.IdempotencyMismatchException;
@@ -93,8 +96,10 @@ public class OrderController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public ResponseEntity<List<OrderResponse>> getOrders(@RequestParam(required = false) OrderStatus status) {
-        return ResponseEntity.ok(orderService.getOrders(status));
+    public ResponseEntity<Page<OrderResponse>> getOrders(
+        @RequestParam(required = false) OrderStatus status,
+        @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(orderService.getOrders(status, pageable));
     }
 
     @PatchMapping("/{id}/approve")

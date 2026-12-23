@@ -2,6 +2,9 @@ package pe.edu.textil.cloth_shop_api.orders.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import pe.edu.textil.cloth_shop_api.orders.entity.IdempotencyRecord;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -16,5 +19,7 @@ public interface IdempotencyRecordRepository extends JpaRepository<IdempotencyRe
 
     void deleteByOperationNameAndIdempotencyKey(String operationName, String idempotencyKey);
 
-    void deleteByExpiresAtBefore(Instant now);
+    @Modifying
+    @Query("DELETE FROM IdempotencyRecord r WHERE r.expiresAt < :now")
+    int deleteExpiredBefore(@Param("now") Instant now);
 }

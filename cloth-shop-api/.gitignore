@@ -33,6 +33,8 @@ build/
 .vscode/
 
 
-### Entorno (secretos) ### 
-.env 
-.env.\*
+### Entorno (secretos) ###
+.env
+.env.*
+!.env.example
+

@@ -1,5 +1,6 @@
 package pe.edu.textil.cloth_shop_api.orders.entity;
 
+import org.hibernate.annotations.BatchSize;
 import jakarta.persistence.*;
 import lombok.*;
 import pe.edu.textil.cloth_shop_api.auth.entity.User;
@@ -61,6 +62,7 @@ public class Order extends BaseEntity {
     private String cardLastFour;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size=20)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
 }

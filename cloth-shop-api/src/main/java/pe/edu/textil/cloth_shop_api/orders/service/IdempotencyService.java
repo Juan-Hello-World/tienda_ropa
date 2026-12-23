@@ -44,6 +44,21 @@ public class IdempotencyService {
             IdempotencyRecord existing = repository
                     .findByOperationNameAndIdempotencyKey(operationName, key)
                     .orElseThrow();
+
+            if (existing.getExpiresAt().isBefore(Instant.now())){
+                newTx.executeWithoutResult(status -> {
+                    repository.deleteByOperationNameAndIdempotencyKey(operationName, key);
+                    repository.flush();
+                });
+                IdempotencyRecord recreated = newTx.execute(status -> {
+                    Instant expiresAt = Instant.now().plus(Duration.ofHours(24));
+                    return repository.saveAndFlush(
+                        IdempotencyRecord.pending(operationName, key, fingerprint, expiresAt)
+                    );
+                });
+                return new ClaimResult(true, recreated);
+            }
+
             return new ClaimResult(false, existing);
         }
     }
@@ -84,5 +99,11 @@ public class IdempotencyService {
         } catch (Exception ex) {
             throw new IllegalStateException("No se pudo serializar la respuesta", ex);
         }
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(cron = "0 0 3 * * *")
+    @Transactional
+    public void purgeExpiredRecords(){
+        repository.deleteExpiredBefore(Instant.now());
     }
 }
