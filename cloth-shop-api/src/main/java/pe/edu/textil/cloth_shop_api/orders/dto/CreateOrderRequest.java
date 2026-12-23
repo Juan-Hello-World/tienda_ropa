@@ -33,8 +33,6 @@ public record CreateOrderRequest(
     @Size(max = 20)
     String yapeApprovalCode,
 
-    String cardNumber,
-    String cardHolder,
 
     @NotEmpty(message = "El carrito no puede estar vacío")
     @Valid

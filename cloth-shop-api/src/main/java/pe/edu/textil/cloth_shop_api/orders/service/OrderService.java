@@ -13,7 +13,6 @@ import pe.edu.textil.cloth_shop_api.orders.dto.CreateOrderRequest;
 import pe.edu.textil.cloth_shop_api.orders.dto.OrderResponse;
 import pe.edu.textil.cloth_shop_api.orders.entity.*;
 import pe.edu.textil.cloth_shop_api.auth.entity.User;
-import pe.edu.textil.cloth_shop_api.auth.repository.UserRepository;
 import pe.edu.textil.cloth_shop_api.orders.repository.OrderRepository;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,6 +21,7 @@ import java.math.BigDecimal;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -62,14 +62,14 @@ public class OrderService {
         } else if (request.paymentMethod() == PaymentMethod.PLIN){
             order.setStatus(OrderStatus.PENDING_PAYMENT);
         } else {
-            String last4 = (request.cardNumber() != null && request.cardNumber().length() >= 4)
-                ? request.cardNumber().substring(request.cardNumber().length() -4)
-                : "0000";
-                order.setCardLastFour(last4);
-                order.setStatus(OrderStatus.PAID);
+            throw new IllegalArgumentException("Método de pago no soportado.");
         }
 
-        for (var itemReq : request.items()) {
+        var sortedItems = request.items().stream()
+                .sorted(Comparator.comparing(CreateOrderRequest.ItemRequest::variantId))
+                .toList();
+
+        for (var itemReq : sortedItems) {
             ProductVariant variant = variantRepository.findByIdWithLock(itemReq.variantId())
                     .orElseThrow(() -> new IllegalArgumentException("Prenda no encontrada"));
 
@@ -149,7 +149,11 @@ public class OrderService {
             throw new IllegalStateException("No se puede cancelar un pedido en estado " + order.getStatus());
         }
 
-        for (OrderItem item : order.getItems()) {
+        var sortedItems = order.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getVariant().getId()))
+                .toList();
+
+        for (OrderItem item : sortedItems) {
             ProductVariant variant = variantRepository.findByIdWithLock(item.getVariant().getId())
                     .orElseThrow(() -> new IllegalArgumentException("Variante no encontrada"));
             variant.setStock(variant.getStock() + item.getQuantity());
@@ -201,7 +205,7 @@ public class OrderService {
                 var sheet = workbook.createSheet("Pedidos");
                 var header = sheet.createRow(0);
                 String[] cols = {"ID", "Fecha", "Estado", "Método", "Cliente", "Teléfono", "Distrito", "Total (S/)", "Cód. Seguridad Yape"};
-                for (int i = 0; i> cols.length; i++){
+                for (int i = 0; i < cols.length; i++){
                     header.createCell(i).setCellValue(cols[i]);
                 }
 

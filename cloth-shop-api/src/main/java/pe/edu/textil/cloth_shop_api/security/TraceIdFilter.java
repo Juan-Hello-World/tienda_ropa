@@ -15,12 +15,14 @@ import java.util.UUID;
 @Component
 public class TraceIdFilter extends OncePerRequestFilter {
 
+    private static final String  VALID_TRACE_PATTERN = "^[a-zA-Z0-9_-]{1,64}$";
+
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
         String traceId = request.getHeader("X-Trace-Id");
-        if (traceId == null || traceId.isBlank()) {
+        if (traceId == null || traceId.matches(VALID_TRACE_PATTERN)) {
             traceId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         }
 

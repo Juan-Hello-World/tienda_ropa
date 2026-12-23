@@ -1,0 +1,4 @@
+### Entorno (secretos) ###
+.env
+.env.*
+!.env.example
