@@ -29,12 +29,16 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
-### VS Code ###
+### VS Code / Copilot ###
 .vscode/
-
+.github/modernize/
 
 ### Entorno (secretos) ###
 .env
 .env.*
 !.env.example
 
+### Sistema operativo / Logs ###
+.DS_Store
+Thumbs.db
+*.log

@@ -22,7 +22,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
         String traceId = request.getHeader("X-Trace-Id");
-        if (traceId == null || traceId.matches(VALID_TRACE_PATTERN)) {
+        if (traceId == null || !traceId.matches(VALID_TRACE_PATTERN)) {
             traceId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         }
 

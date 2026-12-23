@@ -75,17 +75,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String extractClientIp(HttpServletRequest request) {
-        
-        if (trustProxy){
+        if (trustProxy) {
             String cfIp = request.getHeader("CF-Connecting-IP");
-            if (cfIp != null && !cfIp.isBlank()){
+            if (cfIp != null && !cfIp.isBlank()) {
                 return cfIp.trim();
             }
-        }
 
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.split(",")[0].trim();
+            }
         }
         return request.getRemoteAddr();
     }
