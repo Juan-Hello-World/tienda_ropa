@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.textil.cloth_shop_api.auth.dto.AuthResponse;
+import pe.edu.textil.cloth_shop_api.auth.dto.GoogleLoginRequest;
 import pe.edu.textil.cloth_shop_api.auth.dto.LoginRequest;
 import pe.edu.textil.cloth_shop_api.auth.dto.RegisterRequest;
 import pe.edu.textil.cloth_shop_api.auth.service.AuthService;
@@ -36,5 +37,11 @@ public class AuthController {
     public ResponseEntity<AuthResponse> registerAdmin(@Valid @RequestBody RegisterRequest request){
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerAdmin(request));
     }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(authService.loginWithGoogle(request));
+    }
+    
     
 }
