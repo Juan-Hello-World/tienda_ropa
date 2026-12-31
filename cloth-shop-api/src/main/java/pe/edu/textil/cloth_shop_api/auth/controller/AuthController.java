@@ -1,6 +1,9 @@
 package pe.edu.textil.cloth_shop_api.auth.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.Map;
+import pe.edu.textil.cloth_shop_api.auth.service.PasswordResetService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +44,24 @@ public class AuthController {
     @PostMapping("/google")
     public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
         return ResponseEntity.ok(authService.loginWithGoogle(request));
+    }
+    
+    //Contraseñas perdidas
+    private final PasswordResetService passwordResetService;
+
+    public record ForgotRequest(@NotBlank @Email String email) {}
+    public record ResetRequest(@NotBlank String token, @NotBlank @Size(min =8, max=72) String password){}
+    
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, String>> forgot(@Valid @RequestBody ForgotRequest request) {
+        passwordResetService.requestReset(request.email().trim());
+        return ResponseEntity.ok(Map.of("message", "Si el correo existe, te enviamos un enlace para recuperar la contraseña."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> reset(@Valid @RequestBody ResetRequest request) {
+        passwordResetService.reset(request.token(), request.password());
+        return ResponseEntity.noContent().build();
     }
     
     

@@ -36,6 +36,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             limit = 15;
         } else if ("POST".equalsIgnoreCase(method) && "/api/v1/orders".equals(path)) {
             limit = 10;
+        } else if ("POST".equalsIgnoreCase(method) && "/api/v1/auth/forgot-password".equals(path)){
+            limit = 3;
         }
 
         if (limit > 0) {
